@@ -138,5 +138,22 @@ function fillDemo(){document.getElementById("rname").value="きのこのクリ�
 function toggleFavorite(){if(!current)return;current.fav=!current.fav;persist();toast(current.fav?"お気に入りに追加しました":"お気に入りから削除しました");openRecipe(current.id)}
 function editCurrent(){if(!current)return;show("scan");document.getElementById("rname").value=current.name;document.getElementById("rcat").value=current.cat;document.getElementById("rlang").value=current.lang;document.getElementById("rserves").value=current.serves;document.getElementById("ring").value=current.ing;document.getElementById("rsteps").value=current.steps;document.getElementById("rnotes").value=current.notes;toast("編集内容を入力欄に読み込みました。保存すると新しいレシピとして追加されます")}
 let toastTimer;function toast(s){let t=document.getElementById("toast");t.textContent=s;t.classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add("hidden"),2600)}
+function backupRecipes(){
+  const data = JSON.stringify(recipes, null, 2);
+  const blob = new Blob([data], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "recipe-note-backup.json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  toast("バックアップを保存しました");}
+const backupButton = document.createElement("button");
+backupButton.textContent = "📦 レシピをバックアップ";
+backupButton.onclick = backupRecipes;
+backupButton.style.cssText = "position:fixed;bottom:20px;right:15px;z-index:9999;padding:14px;background:#333;color:white;border-radius:12px;border:0;font-size:14px";
+document.body.appendChild(backupButton);
 renderHome();
 </script></body></html>
