@@ -42,7 +42,11 @@ main{padding:34px clamp(20px,4vw,58px) 70px;min-width:0}.eyebrow{font-size:11px;
 </section>
 <section id="scan" class="page hidden">
 <div class="eyebrow">IMPORT A RECIPE</div><div class="heading"><div><h1>レシピを取り込む</h1><div class="sub">手書きでも、印刷でも。原本を残してデータ化。</div></div></div>
-<div class="panel"><h2>原本をアップロード</h2><div class="drop"><div style="font-size:34px">▧</div><strong>レシピの写真・画像を選択</strong><p class="muted">スマホではカメラ撮影もできます。JPG・PNG対応</p><input type="file" id="photo" accept="image/*" onchange="previewPhoto(event)"><div id="preview"></div></div>
+<div class="panel"><h2>原本をアップロード</h2><div class="drop"><div style="font-size:34px">▧</div><strong>レシピの写真・画像を選択</strong><p class="muted">スマホではカメラ撮影もできます。JPG・PNG対応</p><input type="file" id="photo" accept="image/*" onchange="previewPhoto(event)"><div id="preview"></div><button type="button" onclick="readRecipeOCR()">
+
+  ✨ 文字を読み取る
+
+</button>
 <div class="notice">試作品では画像の添付・保存とレシピ編集を体験できます。手書き文字のAI OCR（日本語・イタリア語）は、認識API接続後に有効になります。読み取り結果を確認してから保存する設計です。</div>
 </div>
 <div class="panel" style="margin-top:16px"><h2>レシピ情報</h2><div class="formgrid">
@@ -82,6 +86,52 @@ function renderLibrary(){let q=(document.getElementById("search").value||"").toL
 function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function openRecipe(id){current=recipes.find(r=>r.id===id);if(!current)return;document.getElementById("dtitle").textContent=current.name;document.getElementById("dmeta").textContent=`${current.cat} · ${current.lang} · ${current.serves||""} · 作成者 ${current.author||"K"}`;document.getElementById("ding").innerHTML=current.ing.split("\n").filter(Boolean).map(x=>{let p=x.split("—");return `<tr><td>${esc(p[0])}</td><td>${esc(p.slice(1).join("—"))}</td></tr>`}).join("");document.getElementById("dsteps").innerHTML=current.steps.split("\n").filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join("");document.getElementById("dnotes").textContent=current.notes||"メモはありません。";document.getElementById("dphoto").innerHTML=current.photo?`<img src="${current.photo}" style="width:100%;border-radius:12px">`:"";show("detail")}
 function previewPhoto(e){let f=e.target.files[0];if(!f)return;let rd=new FileReader();rd.onload=()=>{photoData=rd.result;document.getElementById("preview").innerHTML=`<img src="${photoData}" style="max-width:180px;max-height:180px;object-fit:contain;margin-top:12px;border-radius:10px">`};rd.readAsDataURL(f)}
+
+async function readRecipeOCR(){
+  const file = document.getElementById("photo").files[0];
+  if(!file){
+    toast("先にレシピ写真を選んでください");
+    return;
+  }
+
+  if(!window.Tesseract){
+    toast("OCRの読み込みに失敗しました。ページを再読み込みしてください");
+    return;
+  }
+
+  toast("レシピを読み取っています...");
+
+  try {
+    const result = await Tesseract.recognize(
+      file,
+      "jpn+eng",
+      {
+        logger: info => {
+          if(info.status === "recognizing text"){
+            toast("文字を読み取り中...");
+          }
+        }
+      }
+    );
+
+    const text = result.data.text.trim();
+
+    if(!text){
+      toast("文字を読み取れませんでした");
+      return;
+    }
+
+    document.getElementById("rnotes").value =
+      text;
+
+    toast("読み取り完了！内容を確認してください");
+
+  } catch(error) {
+    console.error(error);
+    toast("読み取りに失敗しました");
+  }
+}
+
 function saveRecipe(){let name=document.getElementById("rname").value.trim();if(!name){toast("料理名を入力してください");return}let id=Date.now();recipes.push({id,name,cat:document.getElementById("rcat").value,lang:document.getElementById("rlang").value,serves:document.getElementById("rserves").value,ing:document.getElementById("ring").value,steps:document.getElementById("rsteps").value,notes:document.getElementById("rnotes").value,photo:photoData,fav:false,author:"K"});persist();clearForm();toast("レシピを保存しました");show("library")}
 function clearForm(){["rname","rserves","ring","rsteps","rnotes"].forEach(id=>document.getElementById(id).value="");document.getElementById("photo").value="";document.getElementById("preview").innerHTML="";photoData=""}
 function fillDemo(){document.getElementById("rname").value="きのこのクリームパスタ";document.getElementById("rcat").value="パスタ";document.getElementById("rlang").value="日本語";document.getElementById("rserves").value="2人分";document.getElementById("ring").value="パスタ — 160g\nしめじ — 1/2パック\n生クリーム — 100ml\n粉チーズ — 大さじ2";document.getElementById("rsteps").value="パスタを表示時間より1分短く茹でる。\nきのこをオリーブオイルで炒める。\n生クリームと粉チーズを加え、パスタを和える。";document.getElementById("rnotes").value="黒こしょうをたっぷり。"}
