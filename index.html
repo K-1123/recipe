@@ -104,7 +104,7 @@ async function readRecipeOCR(){
   try {
     const result = await Tesseract.recognize(
       file,
-      "jpn+eng",
+      "jpn",
       {
         logger: info => {
           if(info.status === "recognizing text"){
