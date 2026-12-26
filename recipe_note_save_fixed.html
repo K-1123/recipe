@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recipe Note</title>
+<style>
+:root{--ink:#292d24;--muted:#77796f;--paper:#f7f6ef;--card:#fffefa;--line:#e6e4d8;--green:#647653;--soft:#edf0e7;--accent:#bd8054}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif}
+header{position:sticky;top:0;z-index:5;background:#f7f6efed;backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
+.brand{font: bold 23px Georgia,serif;letter-spacing:.2px}.brand span{color:var(--green)}button,input,textarea,select{font:inherit}button{border:0;border-radius:12px;padding:11px 14px;background:var(--green);color:white;font-weight:650}button.secondary{background:var(--soft);color:var(--ink)}button.danger{background:#f7e9e5;color:#9d4d3d}
+main{max-width:1000px;margin:auto;padding:22px 16px 90px}.intro{padding:22px 4px 16px}.eyebrow{font-size:11px;letter-spacing:2px;color:var(--green);font-weight:700}.intro h1{font:32px Georgia,serif;margin:7px 0}.muted{color:var(--muted);font-size:13px}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}.toolbar input{flex:1;min-width:170px}.field, input,textarea,select{width:100%;border:1px solid var(--line);background:white;border-radius:10px;padding:11px;color:var(--ink)}textarea{min-height:100px;resize:vertical}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}.recipe{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}.cover{height:155px;background:var(--soft);display:grid;place-items:center;color:var(--green);font-size:36px}.cover img{width:100%;height:100%;object-fit:cover}.recipebody{padding:14px}.recipe h3{margin:0 0 6px;font-size:17px}.tag{font-size:11px;color:var(--green);background:var(--soft);padding:4px 8px;border-radius:20px;display:inline-block}.empty{padding:36px 15px;text-align:center;color:var(--muted);border:1px dashed #c9c9ba;border-radius:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:17px;margin:14px 0}.panel h2{font:21px Georgia,serif;margin:0 0 14px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fieldwrap{display:grid;gap:6px}.fieldwrap.full{grid-column:1/-1}label{font-size:12px;color:var(--muted);font-weight:650}.photo-group{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}.photo-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.photo-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:9px;margin-top:10px}.photo-item{position:relative;border-radius:10px;overflow:hidden;background:var(--soft);aspect-ratio:1}.photo-item img{width:100%;height:100%;object-fit:cover}.photo-item button{position:absolute;right:5px;top:5px;padding:5px 8px;background:#292d24dd}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.detailphotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.detailphotos img{width:100%;height:130px;object-fit:cover;border-radius:10px;background:var(--soft)}.detailsection{margin:20px 0}.detailsection h3{font:18px Georgia,serif;border-bottom:1px solid var(--line);padding-bottom:8px}.hidden{display:none!important}.modal{position:fixed;inset:0;background:#111e;z-index:20;display:grid;place-items:center;padding:18px}.modal img{max-width:100%;max-height:82vh;object-fit:contain}.modal button{position:absolute;top:18px;right:18px}.notice{font-size:12px;color:var(--muted);line-height:1.7}.topactions{display:flex;gap:7px}.filebtn{display:inline-block;background:var(--soft);color:var(--ink);padding:10px 12px;border-radius:10px;font-size:13px;font-weight:650}
+@media(max-width:600px){.formgrid{grid-template-columns:1fr}.fieldwrap.full{grid-column:auto}.intro h1{font-size:28px}main{padding:16px 13px 80px}}
+@media print{header,.toolbar,.actions,.no-print{display:none!important}body{background:white}main{max-width:none;padding:0}.panel,.recipe{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><div class="brand">Recipe <span>Note</span></div><div class="topactions"><button class="secondary" onclick="showLibrary()">一覧</button><button onclick="newRecipe()">＋ レシピ追加</button></div></header>
+<main>
+<section id="home">
+ <div class="intro"><div class="eyebrow">YOUR RECIPE COLLECTION</div><h1>料理の記録を、ひとつずつ。</h1><div class="muted">写真とレシピ情報をまとめて、いつでも見返せるノート。</div></div>
+ <div class="toolbar"><input id="search" placeholder="レシピ名・材料で検索" oninput="renderList()"><select id="categoryFilter" onchange="renderList()" style="max-width:150px"><option value="">すべてのカテゴリ</option><option>パスタ</option><option>メイン</option><option>前菜</option><option>デザート</option><option>その他</option></select><button class="secondary" onclick="toggleFav()">♡ お気に入り</button></div>
+ <div id="recipeList" class="grid"></div>
+</section>
+<section id="editor" class="hidden">
+ <div class="intro"><div class="eyebrow">RECIPE EDITOR</div><h1 id="editorTitle">新しいレシピ</h1><div class="muted">写真は種類ごとに複数枚追加できます。</div></div>
+ <div class="panel"><div class="formgrid">
+  <div class="fieldwrap"><label>レシピ名</label><input id="name" placeholder="例：ペペロンチーノ"></div>
+  <div class="fieldwrap"><label>カテゴリ</label><select id="cat"><option>パスタ</option><option>メイン</option><option>前菜</option><option>スープ</option><option>デザート</option><option>その他</option></select></div>
+  <div class="fieldwrap"><label>原文の言語</label><input id="lang" placeholder="日本語 / Italiano"></div>
+  <div class="fieldwrap"><label>分量</label><input id="serves" placeholder="2人分"></div>
+  <div class="fieldwrap full"><label>材料</label><textarea id="ing" placeholder="材料と分量を入力"></textarea></div>
+  <div class="fieldwrap full"><label>作り方</label><textarea id="steps" placeholder="手順を入力"></textarea></div>
+  <div class="fieldwrap full"><label>メモ</label><textarea id="notes" placeholder="コツ・アレンジ・感想など"></textarea></div>
+ </div>
+ <div id="photoGroups"></div>
+ <div class="actions"><button id="saveButton" type="button" onclick="saveRecipe()">保存する</button><button class="secondary" type="button" onclick="showLibrary()">キャンセル</button></div><p id="saveStatus" class="notice" role="status" aria-live="polite"></p>
+ </div>
+</section>
+<section id="detail" class="hidden"><div class="actions no-print"><button class="secondary" onclick="showLibrary()">← 一覧へ</button><button onclick="editCurrent()">編集</button><button class="secondary" onclick="window.print()">印刷 / PDF</button></div><div id="detailContent"></div></section>
+<section class="panel no-print"><h2>バックアップ</h2><p class="notice">レシピ情報と写真をまとめて書き出せます。機種変更や復元に備えて、定期的に保存してください。このアプリのデータは現在このブラウザ内に保存され、端末間では自動共有されません。</p><div class="actions"><button class="secondary" onclick="backupAll()">📦 写真も含めてバックアップ</button><label class="filebtn">バックアップを復元<input type="file" accept="application/json" onchange="restoreAll(event)" hidden></label></div></section>
+</main>
+<div id="viewer" class="modal hidden" onclick="closeViewer()"><button onclick="closeViewer()">閉じる</button><img id="viewerImage" alt="拡大写真"></div>
+<script>
+const DB_NAME='recipe-note-images-v2', STORE='photos';
+let db, recipes=[], editingId=null, currentId=null, selectedPhotos={dish:[],ingredients:[],steps:[],other:[]}, pendingFiles={dish:[],ingredients:[],steps:[],other:[]}, onlyFav=false;
+const groups=[['dish','完成料理'],['ingredients','材料メモ'],['steps','調理手順'],['other','その他の参考写真']];
+const $=id=>document.getElementById(id);
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>req.result.createObjectStore(STORE,{keyPath:'id'});req.onsuccess=()=>{db=req.result;resolve()};req.onerror=()=>reject(req.error)})}
+function dbPut(row){return new Promise((res,rej)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(row);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)})}
+function dbGet(id){return new Promise((res,rej)=>{const tx=db.transaction(STORE);const r=tx.objectStore(STORE).get(id);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function dbDelete(id){return new Promise(res=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).delete(id);tx.oncomplete=()=>res()})}
+const saveMeta=()=>localStorage.setItem('rn_recipes',JSON.stringify(recipes));
+function migrate(){recipes.forEach(r=>{if(!r.photos)r.photos={dish:[],ingredients:[],steps:[],other:[]};if(r.photo&&!r.photos.dish.length&&r.photo.startsWith('data:')){const id='legacy-'+r.id;r.photos.dish.push(id);dbPut({id,recipeId:r.id,category:'dish',data:r.photo,name:'以前の写真'}).catch(()=>{});delete r.photo}});saveMeta()}
+function photoId(){return 'p-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8)}
+function photoGroupsUI(){ $('photoGroups').innerHTML=groups.map(([key,label])=>`<div class="photo-group"><div class="photo-head"><strong>${label}</strong><label class="filebtn">＋ 写真を追加<input type="file" accept="image/*" multiple hidden onchange="addPhotos('${key}',this.files)"></label></div><div class="photo-list" id="photos-${key}"></div></div>`).join('');renderEditorPhotos()}
+async function imageUrl(id){const row=await dbGet(id);if(!row)return '';if(row.data)return row.data;if(row.blob){if(!row.url)row.url=URL.createObjectURL(row.blob);return row.url}return ''}
+async function renderEditorPhotos(){for(const [key] of groups){const wrap=$('photos-'+key);if(!wrap)continue;wrap.innerHTML='';for(const id of selectedPhotos[key]||[]){const src=await imageUrl(id);if(src)wrap.insertAdjacentHTML('beforeend',`<div class="photo-item"><img src="${src}"><button onclick="removePhoto('${key}','${id}')">×</button></div>`)}for(let i=0;i<(pendingFiles[key]||[]).length;i++){const f=pendingFiles[key][i];const url=URL.createObjectURL(f);wrap.insertAdjacentHTML('beforeend',`<div class="photo-item"><img src="${url}"><button onclick="removePending('${key}',${i})">×</button></div>`)}}}
+function addPhotos(key,files){pendingFiles[key].push(...Array.from(files));renderEditorPhotos()}
+function removePhoto(key,id){selectedPhotos[key]=selectedPhotos[key].filter(x=>x!==id);renderEditorPhotos()}
+function removePending(key,i){pendingFiles[key].splice(i,1);renderEditorPhotos()}
+function newRecipe(){editingId=null;selectedPhotos={dish:[],ingredients:[],steps:[],other:[]};pendingFiles={dish:[],ingredients:[],steps:[],other:[]};['name','lang','serves','ing','steps','notes'].forEach(id=>$(id).value='');$('cat').value='パスタ';$('editorTitle').textContent='新しいレシピ';photoGroupsUI();show('editor')}
+function show(which){['home','editor','detail'].forEach(id=>$(id).classList.toggle('hidden',id!==which));window.scrollTo(0,0)}
+function showLibrary(){show('home');renderList()}
+function toggleFav(){onlyFav=!onlyFav;renderList()}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function renderList(){const q=$('search').value.toLowerCase(),cat=$('categoryFilter').value;const list=recipes.filter(r=>(!onlyFav||r.fav)&&(!cat||r.cat===cat)&&[r.name,r.ing,r.notes].join(' ').toLowerCase().includes(q));$('recipeList').innerHTML='';if(!list.length){$('recipeList').innerHTML='<div class="empty">レシピがまだありません。<br>「＋ レシピ追加」から登録できます。</div>';return}for(const r of list){const first=r.photos?.dish?.[0];let src=first?await imageUrl(first):'';if(!src&&r.photo)src=r.photo;$('recipeList').insertAdjacentHTML('beforeend',`<article class="recipe" onclick="openRecipe('${r.id}')"><div class="cover">${src?`<img src="${src}">`:'✳'}</div><div class="recipebody"><span class="tag">${escapeHtml(r.cat||'その他')}</span><h3>${escapeHtml(r.name)}</h3><div class="muted">${escapeHtml(r.serves||'')}</div></div></article>`)}}
+async function saveRecipe(){
+ const button=$('saveButton'),status=$('saveStatus');
+ const name=$('name').value.trim();
+ if(!name){alert('レシピ名を入力してください');$('name').focus();return}
+ if(button)button.disabled=true;
+ if(status)status.textContent='保存しています…';
+ try{
+  const nextRecipes=recipes.map(x=>({...x,photos:x.photos?{...x.photos}:undefined}));
+  let r=nextRecipes.find(x=>String(x.id)===String(editingId));
+  if(!r){r={id:Date.now(),fav:false,author:'',photos:{dish:[],ingredients:[],steps:[],other:[]}};nextRecipes.unshift(r)}
+  r.name=name;
+  r.cat=$('cat').value;
+  r.lang=$('lang').value;
+  r.serves=$('serves').value;
+  r.ing=$('ing').value;
+  r.steps=$('steps').value;
+  r.notes=$('notes').value;
+  r.photos=r.photos||{dish:[],ingredients:[],steps:[],other:[]};
+  for(const [key] of groups){
+   r.photos[key]=[...(selectedPhotos[key]||[])];
+   for(const file of (pendingFiles[key]||[])){
+    const id=photoId();
+    await dbPut({id,recipeId:r.id,category:key,blob:file,name:file.name,type:file.type});
+    r.photos[key].push(id);
+   }
+  }
+  delete r.photo;
+  const serialized=JSON.stringify(nextRecipes);
+  localStorage.setItem('rn_recipes',serialized);
+  const check=JSON.parse(localStorage.getItem('rn_recipes')||'null');
+  if(!Array.isArray(check)||!check.some(x=>String(x.id)===String(r.id)&&x.name===name)){
+   throw new Error('保存内容を確認できませんでした。ブラウザの保存領域を確認してください。');
+  }
+  recipes=nextRecipes;
+  editingId=null;
+  if(status)status.textContent='保存しました。レシピ一覧を更新します。';
+  showLibrary();
+ }catch(err){
+  console.error('Recipe Note save error:',err);
+  const detail=(err&&err.message)?err.message:(err&&err.name)?err.name:'不明なエラー';
+  if(status)status.textContent='保存できませんでした：'+detail+'（入力内容は画面に残しています）';
+  alert(`保存できませんでした。\n原因：${detail}\n入力内容は消さずに残しています。`);
+ }finally{
+  if(button)button.disabled=false;
+ }
+}
+async function openRecipe(id){currentId=id;const r=recipes.find(x=>String(x.id)===String(id));if(!r)return;let html=`<div class="intro"><div class="eyebrow">${escapeHtml(r.cat||'RECIPE')}</div><h1>${escapeHtml(r.name)}</h1><div class="muted">${escapeHtml(r.serves||'')} · ${escapeHtml(r.lang||'')}</div></div><div class="panel"><h2>材料</h2><p>${escapeHtml(r.ing||'').replace(/\n/g,'<br>')}</p><h2>作り方</h2><p>${escapeHtml(r.steps||'').replace(/\n/g,'<br>')}</p>${r.notes?`<h2>メモ</h2><p>${escapeHtml(r.notes).replace(/\n/g,'<br>')}</p>`:''}<div class="actions"><button class="secondary" onclick="toggleRecipeFav('${r.id}')">${r.fav?'★ お気に入り解除':'☆ お気に入り'}</button><button class="danger" onclick="deleteRecipe('${r.id}')">削除</button></div></div>`;for(const [key,label] of groups){const ids=r.photos?.[key]||[];if(ids.length){html+=`<div class="detailsection"><h3>${label}</h3><div class="detailphotos">`;for(const id of ids){const src=await imageUrl(id);if(src)html+=`<img src="${src}" onclick="viewImage('${src.replace(/'/g,'%27')}')">`}html+='</div></div>'}}$('detailContent').innerHTML=html;show('detail')}
+function toggleRecipeFav(id){const r=recipes.find(x=>String(x.id)===String(id));if(r){r.fav=!r.fav;saveMeta();openRecipe(id)}}
+async function deleteRecipe(id){if(!confirm('このレシピを削除しますか？'))return;const r=recipes.find(x=>String(x.id)===String(id));for(const [key] of groups)for(const pid of r.photos?.[key]||[])await dbDelete(pid);recipes=recipes.filter(x=>String(x.id)!==String(id));saveMeta();showLibrary()}
+async function editCurrent(){const r=recipes.find(x=>String(x.id)===String(currentId));if(!r)return;editingId=r.id;$('name').value=r.name||'';$('cat').value=r.cat||'その他';$('lang').value=r.lang||'';$('serves').value=r.serves||'';$('ing').value=r.ing||'';$('steps').value=r.steps||'';$('notes').value=r.notes||'';selectedPhotos={dish:[],ingredients:[],steps:[],other:[]};for(const [key] of groups)selectedPhotos[key]=r.photos?.[key]||[];pendingFiles={dish:[],ingredients:[],steps:[],other:[]};$('editorTitle').textContent='レシピを編集';photoGroupsUI();show('editor')}
+function viewImage(src){$('viewerImage').src=src;$('viewer').classList.remove('hidden')}function closeViewer(){$('viewer').classList.add('hidden')}
+async function backupAll(){const payload={format:'RecipeNoteBackupV2',createdAt:new Date().toISOString(),recipes,photos:[]};const ids=new Set();recipes.forEach(r=>Object.values(r.photos||{}).flat().forEach(id=>ids.add(id)));for(const id of ids){const row=await dbGet(id);if(!row)continue;let data=row.data;if(!data&&row.blob)data=await new Promise(resolve=>{const fr=new FileReader();fr.onload=()=>resolve(fr.result);fr.readAsDataURL(row.blob)});payload.photos.push({id,recipeId:row.recipeId,category:row.category,name:row.name,type:row.type||row.blob?.type,data})}const blob=new Blob([JSON.stringify(payload)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='recipe-note-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
+async function restoreAll(e){const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());const incoming=Array.isArray(data)?data:data.recipes;if(!Array.isArray(incoming))throw Error('レシピ配列が見つかりません');if(!confirm('バックアップ内のレシピで、現在のレシピ一覧を置き換えて復元します。続けますか？'))return;for(const p of (Array.isArray(data)?[]:(data.photos||[]))){if(!p.data)continue;const blob=await (await fetch(p.data)).blob();await dbPut({id:p.id,recipeId:p.recipeId,category:p.category,name:p.name,type:p.type,blob})}recipes=incoming.map(r=>({...r,photos:r.photos||{dish:[],ingredients:[],steps:[],other:[]}}));saveMeta();alert('バックアップから復元しました。レシピの材料・作り方・メモも確認してください。');await renderList()}catch(err){alert('復元できませんでした: '+err.message)}e.target.value=''}
+async function boot(){await openDB();const starter=[{id:1,name:'ペペロンチーノ',cat:'パスタ',lang:'日本語',serves:'2人分',ing:'',steps:'',notes:'',fav:true},{id:2,name:'トマトとバジルのパスタ',cat:'パスタ',lang:'日本語',serves:'2人分',ing:'',steps:'',notes:'',fav:false},{id:3,name:'鶏もも肉の香草焼き',cat:'メイン',lang:'Italiano',serves:'2 persone',ing:'',steps:'',notes:'',fav:false}];recipes=JSON.parse(localStorage.getItem('rn_recipes')||'null')||starter;migrate();renderList()}
+boot().catch(e=>{console.error(e);alert('写真保存領域を開けませんでした。Safariで開いているか確認してください。')});
+</script>
+</body></html>
